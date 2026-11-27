@@ -40,7 +40,9 @@
   }
 
   // ---------- tabs ----------
+  const TAB_ICONS = { focus: "shield", journal: "book", sites: "ext" };
   document.querySelectorAll("nav.tabs button").forEach((b) => {
+    b.innerHTML = `<span class="tab-icon">${icon(TAB_ICONS[b.dataset.view], 14)}</span><span class="tab-label">${esc(b.textContent.trim())}</span>`;
     b.onclick = () => switchView(b.dataset.view);
   });
   function switchView(v) {
@@ -256,6 +258,17 @@
       </section>`;
   }
 
+  function planChips(phases, idx) {
+    return phases.map((p, i) => {
+      const state = i < idx ? "done" : i === idx ? "current" : "upcoming";
+      const mark = state === "done" ? icon("check", 12)
+        : state === "current" ? `<span class="dot-live" aria-hidden="true"></span>` : "";
+      return `<li class="plan-chip is-${state}"${i === idx ? ' aria-current="step"' : ""}>
+        ${mark}<span class="plan-chip-name">${esc(p.type === "break" ? "Break" : "Focus")}</span><span class="plan-chip-min">${esc(p.minutes)}m</span>
+      </li>`;
+    }).join("");
+  }
+
   function viewActive(st) {
     const s = st.session;
     const { phases, idx, cur, focuses, focusNo } = phaseInfo(s);
@@ -271,6 +284,7 @@
         <div class="phase">${esc(phaseLabel)}</div>
         <div class="timer-big" id="bigTime">${fmtClock(Math.max(0, leftMs))}</div>
         <div class="progress" aria-hidden="true"><i id="bigBar"></i></div>
+        <ol class="plan-list" aria-label="Session plan">${planChips(phases, idx)}</ol>
         ${s.goal ? `<div class="goal">Studying: ${esc(s.goal)}</div>` : ""}
         <div class="next" id="nextLine">${nextLine(st, isBreak, paused, upcoming)}</div>
       </section>
@@ -300,7 +314,7 @@
     const s = st.session;
     if (isBreak) return `Next: focus${upcoming ? " · " + esc(upcoming) : ""}`;
     const left = Math.max(0, Math.round(((s.phaseEndsAt || s.endsAt) - Date.now()) / 60000));
-    if (upcoming) return `Next break in ${left} min · then ${esc(upcoming)}`;
+    if (upcoming) return `Next break in ${left} min`;
     return `Ends ${new Date(s.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
   }
 

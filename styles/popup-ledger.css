@@ -1,0 +1,279 @@
+/* Direction B — study ledger.
+ * Cool neutral ink and hairlines, one green accent. No cards, no boxes:
+ * the timer is a large left-aligned numeral and the phase plan is a
+ * vertical rail with a connector and small state markers.
+ */
+
+/* ---- Palette: cool neutral cast, single green accent ------------------ */
+:root {
+  --bg: #F4F6F4;
+  --surface: #FAFBF9;
+  --surface-subtle: #ECEFEB;
+  --surface-hover: #E6EAE5;
+  --text: #161A17;
+  --text-secondary: #646B65;
+  --text-tertiary: #949B95;
+  --border: #DFE4DF;
+  --border-strong: #C8D0C9;
+  --accent: #2F6A47;
+  --accent-ink: #F6F8F5;
+  --accent-soft: #E7EFE9;
+  --shadow-sm: none;
+}
+[data-theme="light"] {
+  --bg: #F4F6F4;
+  --surface: #FAFBF9;
+  --surface-subtle: #ECEFEB;
+  --surface-hover: #E6EAE5;
+  --text: #161A17;
+  --text-secondary: #646B65;
+  --text-tertiary: #949B95;
+  --border: #DFE4DF;
+  --border-strong: #C8D0C9;
+  --accent: #2F6A47;
+  --accent-ink: #F6F8F5;
+  --accent-soft: #E7EFE9;
+}
+[data-theme="dark"] {
+  --bg: #10130F;
+  --surface: #151813;
+  --surface-subtle: #1C201A;
+  --surface-hover: #22271F;
+  --text: #EDF0EB;
+  --text-secondary: #9AA39B;
+  --text-tertiary: #6E776F;
+  --border: #272D27;
+  --border-strong: #39423A;
+  --accent: #7FA88A;
+  --accent-ink: #10130F;
+  --accent-soft: #1C2A20;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --bg: #10130F;
+    --surface: #151813;
+    --surface-subtle: #1C201A;
+    --surface-hover: #22271F;
+    --text: #EDF0EB;
+    --text-secondary: #9AA39B;
+    --text-tertiary: #6E776F;
+    --border: #272D27;
+    --border-strong: #39423A;
+    --accent: #7FA88A;
+    --accent-ink: #10130F;
+    --accent-soft: #1C2A20;
+  }
+}
+
+/* ---- De-box: hairlines replace the card stack ------------------------ */
+.card, .card.card-pad {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+.rowline {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 9px 0;
+  margin-bottom: 0;
+}
+.rowline:last-child { border-bottom: 0; }
+.empty {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: var(--space-3) 0;
+  text-align: left;
+}
+.stats {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* ---- Header: quiet editorial masthead -------------------------------- */
+header.top .brand { letter-spacing: -0.02em; }
+header.top .sub {
+  font-size: 10.5px;
+  text-transform: none;
+  letter-spacing: 0.14em;
+}
+#streakBadge {
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  background: none;
+}
+
+/* ---- Fields and controls: underline, not tile ------------------------ */
+.input, .select, .textarea {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
+  padding: 6px 0;
+}
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--accent);
+}
+.seg { gap: 0; border-bottom: 1px solid var(--border); }
+.seg button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  min-height: 40px;
+}
+.seg button[aria-pressed="true"] {
+  background: none;
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+.seg button:hover { border-color: transparent; border-bottom-color: var(--border-strong); }
+.btn, .icon-btn { border-radius: 0; }
+.btn-secondary {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
+  padding: 7px 0;
+  min-height: 34px;
+  color: var(--text);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: none;
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+nav.tabs button { letter-spacing: 0.02em; }
+
+/* ---- Timer: left-aligned numeral, hairline rule, open space ---------- */
+#stateHost .timer-wrap {
+  text-align: left;
+  padding: var(--space-1) 0 var(--space-5);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#stateHost .timer-wrap .phase {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  margin-bottom: var(--space-2);
+}
+#stateHost .timer-wrap .timer-big {
+  font-size: 62px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--text);
+}
+#stateHost .timer-wrap .progress {
+  height: 2px;
+  border-radius: 0;
+  background: var(--border);
+  margin: var(--space-5) 0 var(--space-5);
+}
+#stateHost .timer-wrap .progress > i {
+  border-radius: 0;
+  background: var(--accent);
+}
+#stateHost .timer-wrap .goal {
+  font-size: 13px;
+  font-weight: 650;
+  margin-top: 0;
+  color: var(--text);
+}
+#stateHost .timer-wrap .next {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+/* ---- Phase roadmap: vertical rail with connector and state markers --- */
+#stateHost .timer-wrap .plan-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+#stateHost .timer-wrap .plan-list::before {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 15px;
+  bottom: 15px;
+  width: 1px;
+  background: var(--border-strong);
+}
+#stateHost .timer-wrap .plan-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: none;
+  min-width: 0;
+  padding: 7px 0 7px 22px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+#stateHost .timer-wrap .plan-chip > svg,
+#stateHost .timer-wrap .plan-chip > .dot-live { display: none; }
+#stateHost .timer-wrap .plan-chip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+#stateHost .timer-wrap .plan-chip-name { flex: 1; }
+#stateHost .timer-wrap .plan-chip-min {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+#stateHost .timer-wrap .plan-chip.is-done::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#stateHost .timer-wrap .plan-chip.is-done .plan-chip-name { color: var(--text-secondary); }
+#stateHost .timer-wrap .plan-chip.is-current::before {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+#stateHost .timer-wrap .plan-chip.is-current .plan-chip-name {
+  color: var(--text);
+  font-weight: 700;
+}
+#stateHost .timer-wrap .plan-chip.is-current .plan-chip-min { color: var(--accent); }
+#stateHost .timer-wrap .plan-chip.is-upcoming .plan-chip-name { color: var(--text-secondary); }
