@@ -5,6 +5,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const P = require("../policy.js");
+const manifest = require("../manifest.json");
 
 const base = () => ({
   sessionActive: true,
@@ -75,6 +76,9 @@ const shapes = [
   ["yt search query extracted", () => assert.equal(P.ytSearchQuery("https://www.youtube.com/results?search_query=os+notes"), "os notes")],
   ["non-youtube results gives no query", () => assert.equal(P.ytSearchQuery("https://example.com/results?search_query=x"), "")],
   ["shorts verdict direct", () => assert.equal(P.youtubeVerdict(P.canonicalizeUrl("https://www.youtube.com/@x/shorts/y")), "blocked")],
+  ["extension page cannot be a study tab", () => assert.equal(P.canonicalizeUrl("chrome-extension://abc/popup.html"), null)],
+  ["manifest declares popup shortcut", () => assert.ok(manifest.commands._execute_action.suggested_key.default)],
+  ["manifest declares start-focus shortcut", () => assert.equal(manifest.commands["start-focus"].suggested_key.default, "Ctrl+Shift+S")],
 ];
 for (const [name, fn] of shapes) {
   let error = "";

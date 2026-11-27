@@ -1,7 +1,7 @@
 # FocusLock verdict matrix (committed)
 
 Source of truth: `policy.js` → `canonicalizeUrl() → classify → decide()`.
-Executable matrix: `tests/verdict-matrix.test.js` (44 cases, 0 failures).
+Executable matrix: `tests/verdict-matrix.test.js` (47 cases, 0 failures).
 Migration companion: `tests/migration.test.js` (21 cases, 0 failures).
 
 Run locally, no network and no browser:
@@ -39,7 +39,8 @@ node tests/migration.test.js
 | 37 | Guard off wrapper is applied in `background.js`, not here | blocked | youtube |
 
 Shape checks: youtu.be/watch key identity, tracking-parameter stripping, `www`
-allowlist normalization, `siteOf`, `ytSearchQuery`, direct `youtubeVerdict`.
+allowlist normalization, `siteOf`, `ytSearchQuery`, direct `youtubeVerdict`,
+extension pages having no canonical study URL, and both manifest shortcuts.
 
 Migration checks: session/phase/tab/pin carry-over, numeric switch count, urge
 site derivation, history carry-over, v1 key deletion, custom blocklist merge,
