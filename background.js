@@ -71,8 +71,13 @@ async function updateBadge(st) {
   try {
     st = st || (await Store.loadState()).state;
     if (!st.session) { await chrome.action.setBadgeText({ text: "" }); return; }
-    await chrome.action.setBadgeBackgroundColor({ color: inBreak(st) ? "#A06A2C" : "#3F6B4F" });
-    await chrome.action.setBadgeText({ text: fmtLeft(st.session.phaseEndsAt - Date.now()) });
+    const s = st.session;
+    const anchor = inBreak(st) ? s.phaseEndsAt : s.endsAt;
+    // A paused session's clock is frozen at pausedAt — it must not tick down.
+    const now = s.pausedAt || Date.now();
+    const color = s.pausedAt ? "#6B7280" : inBreak(st) ? "#A06A2C" : "#3F6B4F";
+    await chrome.action.setBadgeBackgroundColor({ color });
+    await chrome.action.setBadgeText({ text: fmtLeft(anchor - now) });
   } catch { /* ignore */ }
 }
 
@@ -100,6 +105,10 @@ async function completeSession(id, completed) {
     blocked: st.blockedCount || 0, breakSkipped: !!s.breakSkipped,
     focusedMinutes: Math.max(0, Math.round((Math.min(Date.now(), s.endsAt) - s.startedAt) / 60000)),
     top,
+    // Persist the actual parked notes so the debrief can review them, not
+    // just show a count. Bounded — the debrief needs a handful, not a dump.
+    urgeNotes: (Array.isArray(st.urges) ? st.urges : [])
+      .slice(-6).map((u) => String(u.text || "")).filter(Boolean),
   });
   await closeBreakTab(s);
   st.session = null;
@@ -318,59 +327,68 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   chrome.tabs.update(tabId, { url: dest }).catch(() => {});
 });
 
+/* ---------- session start (shared by message + keyboard command) ---------- */
+async function startSession(msg, st) {
+  const now = Date.now();
+  const minutes = Math.min(240, Math.max(5, msg.minutes || 25));
+  const extra = (msg.whitelist || []).map((h) => String(h).trim().toLowerCase()).filter(Boolean);
+  const saved = (st.settings.sessionAllowlist || []).map((h) => String(h).trim().toLowerCase()).filter(Boolean);
+  const whitelist = [...new Set([...extra, ...saved])];
+  const ctx = {
+    sessionActive: true, blocklist: await Store.getBlocklist(), whitelist,
+    passUntil: 0, passHost: "",
+  };
+  // Validate EVERYTHING against the verdict: current tab, tray, extras.
+  // canonicalizeUrl() rejects chrome:, chrome-extension:, about:, file: etc.
+  // so onboarding (or a shortcut) can never pin an extension page as "study".
+  const candidates = [];
+  for (const t of [...(msg.studyTabs || []), ...st.pendingPins]) {
+    const e = Store.normTab(t);
+    if (e && e.url && P.canonicalizeUrl(e.url) && decideUrl(e.url, ctx).verdict === "open") {
+      candidates.push(e);
+    }
+  }
+  const seen = new Set();
+  const studyTabs = candidates.filter((t) => {
+    if (seen.has(t.key)) return false;
+    seen.add(t.key);
+    return true;
+  }).slice(0, 25);
+  const phases = buildPhases(minutes);
+  st.session = {
+    id: "s-" + now + "-" + Math.floor(Math.random() * 1e6),
+    goal: String(msg.goal || "").slice(0, 120),
+    startedAt: now, endsAt: now + minutes * 60 * 1000, plannedMinutes: minutes,
+    phases, phaseIndex: 0, phaseStartedAt: now,
+    phaseEndsAt: now + phases[0].minutes * 60 * 1000,
+    whitelist, breakTabId: null, lastSearchNudgeAt: 0,
+    searchLog: [], breakSkipped: false,
+  };
+  st.studyTabs = studyTabs;
+  st.pendingPins = [];
+  st.switchCount = 0;
+  st.switches = [];
+  st.urges = [];
+  st.emergencyPasses = st.emergencyPasses || [];
+  st.pass = null;
+  st.blockedCount = 0;
+  st.jail = null;
+  await Store.saveState(st);
+  await chrome.alarms.clearAll();
+  chrome.alarms.create("phase", { when: st.session.phaseEndsAt });
+  chrome.alarms.create("focusEnd", { when: st.session.endsAt });
+  chrome.alarms.create("tick", { periodInMinutes: 1 });
+  updateBadge(st);
+  return { ok: true, pinned: studyTabs.length, id: st.session.id };
+}
+
 /* ---------- messages ---------- */
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     const { state: st } = await Store.loadState();
 
     if (msg.type === "START_SESSION") {
-      const now = Date.now();
-      const minutes = Math.min(240, Math.max(5, msg.minutes || 25));
-      const extra = (msg.whitelist || []).map((h) => String(h).trim().toLowerCase()).filter(Boolean);
-      const saved = (st.settings.sessionAllowlist || []).map((h) => String(h).trim().toLowerCase()).filter(Boolean);
-      const whitelist = [...new Set([...extra, ...saved])];
-      const ctx = {
-        sessionActive: true, blocklist: await Store.getBlocklist(), whitelist,
-        passUntil: 0, passHost: "",
-      };
-      // Validate EVERYTHING against the verdict: current tab, tray, extras.
-      const candidates = [];
-      for (const t of [...(msg.studyTabs || []), ...st.pendingPins]) {
-        const e = Store.normTab(t);
-        if (e && e.url && decideUrl(e.url, ctx).verdict === "open") candidates.push(e);
-      }
-      const seen = new Set();
-      const studyTabs = candidates.filter((t) => {
-        if (seen.has(t.key)) return false;
-        seen.add(t.key);
-        return true;
-      }).slice(0, 25);
-      const phases = buildPhases(minutes);
-      st.session = {
-        id: "s-" + now + "-" + Math.floor(Math.random() * 1e6),
-        goal: String(msg.goal || "").slice(0, 120),
-        startedAt: now, endsAt: now + minutes * 60 * 1000, plannedMinutes: minutes,
-        phases, phaseIndex: 0, phaseStartedAt: now,
-        phaseEndsAt: now + phases[0].minutes * 60 * 1000,
-        whitelist, breakTabId: null, lastSearchNudgeAt: 0,
-        searchLog: [], breakSkipped: false,
-      };
-      st.studyTabs = studyTabs;
-      st.pendingPins = [];
-      st.switchCount = 0;
-      st.switches = [];
-      st.urges = [];
-      st.emergencyPasses = st.emergencyPasses || [];
-      st.pass = null;
-      st.blockedCount = 0;
-      st.jail = null;
-      await Store.saveState(st);
-      await chrome.alarms.clearAll();
-      chrome.alarms.create("phase", { when: st.session.phaseEndsAt });
-      chrome.alarms.create("focusEnd", { when: st.session.endsAt });
-      chrome.alarms.create("tick", { periodInMinutes: 1 });
-      updateBadge(st);
-      sendResponse({ ok: true, pinned: studyTabs.length, id: st.session.id });
+      sendResponse(await startSession(msg, st));
       return;
     }
 
@@ -379,7 +397,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         id: msg.tabId, title: msg.title, url: msg.url,
         host: msg.host, favIcon: msg.favIcon,
       });
-      if (!entry || !entry.url || isOwnPage(entry.url)) {
+      // Only http(s) web pages can be study tabs. This rejects extension,
+      // chrome://, about: and file: pages regardless of which page asked.
+      if (!entry || !entry.url || !P.canonicalizeUrl(entry.url) || isOwnPage(entry.url)) {
         sendResponse({ ok: false, reason: "blocked-page" }); return;
       }
       if ((!entry.title || !entry.host) && Number.isInteger(entry.id)) {
@@ -616,6 +636,24 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (!st.session) { await chrome.alarms.clearAll(); return; }
   if (alarm.name === "phase") { advancePhase(); return; }
   if (alarm.name === "focusEnd") { completeSession(st.session.id, true); return; }
+});
+
+/* ---------- keyboard commands (declared in manifest.json) ---------- */
+chrome.commands?.onCommand?.addListener(async (command) => {
+  if (command !== "start-focus") return;
+  try {
+    const { state: st } = await Store.loadState();
+    if (st.session) return; // never restart an in-progress session
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await startSession({
+      minutes: st.settings.defaultMinutes || 25,
+      goal: st.settings.nextGoal || "",
+      whitelist: [],
+      studyTabs: tab && tab.url && /^https?:\/\//i.test(tab.url)
+        ? [{ id: tab.id, title: tab.title || "", url: tab.url, favIcon: tab.favIconUrl || "" }]
+        : [],
+    }, st);
+  } catch { /* fail safe — the shortcut simply does nothing */ }
 });
 
 chrome.runtime.onInstalled.addListener((details) => {

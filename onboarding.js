@@ -67,7 +67,11 @@
         let meta = null;
         try {
           const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
-          if (t) meta = { id: t.id, title: t.title || "", url: t.url || "", favIcon: t.favIconUrl || "" };
+          // Never hand an extension/internal page to START_SESSION — only a
+          // real web page can become a protected study tab.
+          if (t && t.url && /^https?:\/\//i.test(t.url)) {
+            meta = { id: t.id, title: t.title || "", url: t.url, favIcon: t.favIconUrl || "" };
+          }
         } catch { /* ignore */ }
         const res = await chrome.runtime.sendMessage({
           type: "START_SESSION", minutes: 25, whitelist: [], goal: window._obGoal || "",

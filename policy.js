@@ -104,10 +104,18 @@
   }
 
   function matchesList(host, list) {
+    const h = normHost(host);
     for (const b of list || []) {
-      const e = String(b || "").toLowerCase().trim();
+      let e = String(b || "").toLowerCase().trim();
       if (!e) continue;
-      if (host === e || host.endsWith("." + e)) return e;
+      // Accept a pasted URL or a path as well as a bare domain.
+      try { if (/^https?:\/\//i.test(e)) e = new URL(e).hostname; } catch { /* keep raw */ }
+      e = e.split("/")[0].split(":")[0].replace(/^\.+|\.+$/g, "");
+      // Entries are normalized the same way as live hosts, so "www.x.com",
+      // "m.x.com" and "x.com" all mean the same domain on both lists.
+      e = normHost(e);
+      if (!e) continue;
+      if (h === e || h.endsWith("." + e)) return e;
     }
     return null;
   }

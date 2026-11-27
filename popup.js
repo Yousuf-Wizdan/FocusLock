@@ -522,7 +522,17 @@
       ${(last.top && last.top.length) ? `
       <section class="section" aria-label="What pulled your attention">
         <h2>What pulled your attention?</h2>
-        ${last.top.map(([s, c]) => `<div class="recent-row"><span>${esc(s)}</span><span class="m">×${c}</span></div>`).join("")}
+        ${last.top.map((t) => {
+          const site = Array.isArray(t) ? t[0] : (t && t.site) || "unknown";
+          const times = Array.isArray(t) ? t[1] : (t && t.count) || 0;
+          return `<div class="recent-row"><span>${esc(site)}</span><span class="m">×${esc(times)}</span></div>`;
+        }).join("")}
+      </section>` : ""}
+      ${(last.urgeNotes && last.urgeNotes.length) ? `
+      <section class="section" aria-label="Urges you parked">
+        <h2>Urges you parked</h2>
+        ${last.urgeNotes.map((u) => `<div class="recent-row"><span>${esc(u)}</span></div>`).join("")}
+        <div class="hint">Notice what pulled you. You can choose it on purpose now the session is over.</div>
       </section>` : ""}
       <section class="section" aria-label="Tomorrow">
         <h2>Tomorrow</h2>
@@ -600,7 +610,13 @@
       const s = cached.session;
       if (s.pausedAt) {
         const el = $("bigTime");
-        if (el) el.textContent = fmtClock(Math.max(0, s.phaseEndsAt - s.pausedAt));
+        if (el) {
+          // Freeze the correct phase's clock, not always phaseEndsAt: a
+          // paused focus block must show the session end minus pausedAt.
+          const pausedBreak = Array.isArray(s.phases) && s.phases[s.phaseIndex]?.type === "break";
+          const pausedAnchor = pausedBreak ? s.phaseEndsAt : s.endsAt;
+          el.textContent = fmtClock(Math.max(0, pausedAnchor - s.pausedAt));
+        }
         return;
       }
       const isBreak = Array.isArray(s.phases) && s.phases[s.phaseIndex]?.type === "break";

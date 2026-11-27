@@ -133,6 +133,9 @@
     // Migrate v1 (or blank).
     const hasV1 = V1_KEYS.some((k) => got[k] !== undefined);
     const st = migrateV1(hasV1 ? got : null);
+    // v1 users have already seen the product; never drop them into FIRST_RUN.
+    // Fresh installs keep onboarded:false so onboarding still appears.
+    if (hasV1) st.settings.onboarded = true;
     if (st._migratedBlocklist) {
       try {
         const cur = await chrome.storage.local.get(["customBlocklist"]);
